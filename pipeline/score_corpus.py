@@ -1,10 +1,10 @@
-"""Write canonical descriptive scores to a NEW output directory; preserve v2 UI data."""
+"""Write canonical descriptive scores to a separate output directory."""
 import argparse,json
 from pathlib import Path
 from shared_scoring import score_conversation
 
 def main():
-    p=argparse.ArgumentParser(); p.add_argument('--parsed_dir',default='data/parsed_v3'); p.add_argument('--output_dir',default='data/visualiser_v3'); p.add_argument('--skip_embeddings',action='store_true'); a=p.parse_args()
+    p=argparse.ArgumentParser(); p.add_argument('--parsed_dir',default='data/descriptive/parsed'); p.add_argument('--output_dir',default='data/descriptive/scored'); p.add_argument('--skip_embeddings',action='store_true'); a=p.parse_args()
     src=Path(a.parsed_dir); dest=Path(a.output_dir)
     files=sorted(src.glob('*.jsonl'))
     if not files: raise SystemExit(f'No parsed JSONL files in {src}')

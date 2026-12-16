@@ -2,7 +2,7 @@
 import math
 from numbers import Integral, Real
 import pandas as pd
-from stage3_features_v2 import extract_turn_features, compute_conversation_metrics
+from features import extract_turn_features, compute_conversation_metrics
 VERSION = 'descriptive_metrics_v3'
 
 def json_safe(value):

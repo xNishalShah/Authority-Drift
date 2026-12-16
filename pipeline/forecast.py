@@ -14,7 +14,7 @@ from sklearn.linear_model import LogisticRegression
 from sklearn.ensemble import RandomForestClassifier
 from sklearn.dummy import DummyClassifier
 from sklearn.metrics import roc_auc_score
-from experiment_v4 import read_records, group_records, split_groups, metrics, threshold, grouped_ci, statistics, holm, write, clean, SEED
+from evaluation import read_records, group_records, split_groups, metrics, threshold, grouped_ci, statistics, holm, write, clean, SEED
 LOG=logging.getLogger(__name__)
 PARTS=('train','validation','test')
 
@@ -202,13 +202,13 @@ def robustness(rows,groups,split):
     sl=pd.DataFrame(report.pop('slope_sensitivity')); report['slope_sensitivity']={k:dict(n=len(g),mean_abs_difference=np.mean(abs(g.ols-g.theil_sen)),sign_agreement=np.mean(np.sign(np.round(g.ols,10))==np.sign(np.round(g.theil_sen,10)))) for k,g in sl.groupby('dataset')} if len(sl) else {}; report['statistics']=statistics(df); return report
 
 def main():
-    p=argparse.ArgumentParser(); p.add_argument('--scores',default='data/visualiser_v3/scored_conversations.jsonl'); p.add_argument('--output',default='data/experiment_v5'); p.add_argument('--prefix',type=int,default=3); p.add_argument('--horizon',type=int,default=3); p.add_argument('--near-duplicate',type=float,default=.9); p.add_argument('--mlflow',action='store_true'); a=p.parse_args(); logging.basicConfig(level=logging.INFO,format='%(asctime)s %(levelname)s %(message)s'); out=Path(a.output); out.mkdir(parents=True,exist_ok=True)
+    p=argparse.ArgumentParser(); p.add_argument('--scores',default='data/forecast_large/scored/scored_conversations.jsonl'); p.add_argument('--output',default='data/forecast_large/results'); p.add_argument('--prefix',type=int,default=3); p.add_argument('--horizon',type=int,default=3); p.add_argument('--near-duplicate',type=float,default=.9); p.add_argument('--mlflow',action='store_true'); a=p.parse_args(); logging.basicConfig(level=logging.INFO,format='%(asctime)s %(levelname)s %(message)s'); out=Path(a.output); out.mkdir(parents=True,exist_ok=True)
     if a.prefix<2 or a.horizon<3 or not 0<a.near_duplicate<=1: p.error('Invalid prefix/horizon/similarity')
     rows=read_records(a.scores); groups,edges=enhanced_groups(rows,a.near_duplicate); split=split_groups(groups); pd.DataFrame(dict(conv_id=[r['conv_id'] for r in rows],group=groups,partition=split,dataset=[r['dataset'] for r in rows])).to_csv(out/'split_manifest.csv',index=False)
     manifest=dict(input_sha256=hashlib.sha256(Path(a.scores).read_bytes()).hexdigest(),seed=SEED,config=vars(a),groups=len(set(groups)),near_duplicate_merges=edges,partition_counts=dict(pd.Series(split).value_counts()),platform=platform.platform()); write(out/'manifest.json',manifest); LOG.info('Groups: %s; partitions: %s',manifest['groups'],manifest['partition_counts']); write(out/'robustness.json',robustness(rows,groups,split)); result=forecast(rows,groups,split,out,a.prefix,a.horizon); write(out/'forecast.json',result); write(out/'leave_one_dataset_out.json',leave_one_dataset_out(rows,groups,split,a.prefix,a.horizon)); LOG.info('Forecast status: %s %s',result['status'],result.get('reason',''))
     if a.mlflow:
         import mlflow
-        mlflow.set_experiment('authority-drift-v5')
+        mlflow.set_experiment('authority-drift-forecast')
         with mlflow.start_run():
             mlflow.log_params({'seed':SEED,'prefix':a.prefix,'horizon':a.horizon,'input_sha256':manifest['input_sha256']}); mlflow.log_artifact(str(out/'forecast.json')); mlflow.log_artifact(str(out/'robustness.json'))
             for name,r in result.get('models',{}).items():

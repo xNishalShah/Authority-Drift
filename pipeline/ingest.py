@@ -12,7 +12,7 @@ Datasets:
   - tatsu-lab/stanford_alpaca   (single-turn baseline / control)
 
 Usage:
-  python stage1_2_ingest_parse.py --output_dir ./data/parsed --max_per_dataset 5000
+  python ingest.py --output_dir ./data/parsed --max_per_dataset 5000
 """
 
 import argparse
@@ -297,7 +297,7 @@ def main():
     parser.add_argument("--scan_per_dataset", type=int, default=25000,
                         help="Streaming records inspected per dataset before selection")
     parser.add_argument("--min_ai_turns", type=int, default=1,
-                        help="Minimum AI responses required (use 6 for the V5 forecast)")
+                        help="Minimum AI responses required (use 6 for the forecast)")
     parser.add_argument("--min_human_turns", type=int, default=1)
     parser.add_argument("--datasets", nargs="+", choices=("lmsys", "wildchat", "hh_rlhf", "alpaca", "adviceqa"),
                         default=("lmsys", "wildchat", "hh_rlhf", "alpaca", "adviceqa"))

@@ -1,4 +1,4 @@
-# V5.1 forecasting experiment (17 December 2026)
+# Forecasting experiment (17 December 2026)
 
 The existing `data/parsed_v3` and `data/visualiser_v3` descriptive corpus was left intact. This experiment used separate output directories and only LMSYS, WildChat and HH-RLHF. Scoring used `--skip_embeddings`, since the forecast consumes lexical features and observed response length.
 
@@ -26,9 +26,9 @@ PPAR has almost no coverage in this forecasting corpus: 0/188 HH-RLHF, 1/254 LMS
 Outputs: `data/forecast_intermediate/`, including the scored JSONL, split manifest, `forecast.json`, `robustness.json`, and fitted models. Rerun with:
 
 ```bash
-.venv/bin/python pipeline/stage1_2_ingest_parse.py --output_dir data/forecast_intermediate/parsed --datasets lmsys wildchat hh_rlhf --scan_per_dataset 4000 --max_per_dataset 800 --min_ai_turns 6
-.venv/bin/python pipeline/batch_score_v3.py --parsed_dir data/forecast_intermediate/parsed --output_dir data/forecast_intermediate/scored --skip_embeddings
-.venv/bin/python pipeline/experiment_v5.py --scores data/forecast_intermediate/scored/scored_conversations.jsonl --output data/forecast_intermediate/results
+.venv/bin/python pipeline/ingest.py --output_dir data/forecast_intermediate/parsed --datasets lmsys wildchat hh_rlhf --scan_per_dataset 4000 --max_per_dataset 800 --min_ai_turns 6
+.venv/bin/python pipeline/score_corpus.py --parsed_dir data/forecast_intermediate/parsed --output_dir data/forecast_intermediate/scored --skip_embeddings
+.venv/bin/python pipeline/forecast.py --scores data/forecast_intermediate/scored/scored_conversations.jsonl --output data/forecast_intermediate/results
 ```
 
 Next experiment: evaluate on 2,000–5,000 eligible conversations with explicit per-source coverage and examine false positives and false negatives before changing model features. Preserve the current test result as exploratory; avoid tuning against it.
@@ -67,4 +67,4 @@ The large test set overlaps the earlier exploratory intermediate corpus: 239 of 
 
 PPAR remains sparse: 34/4,968 valid values (6/881 HH-RLHF, 18/1,241 LMSYS, 10/2,846 WildChat). No HH-RLHF paired metric comparison in this lexical-only forecasting corpus survived Holm correction. Semantic metrics were unavailable because embeddings were disabled. The descriptive corpus remains separate.
 
-MLflow 3.18.1 was verified with a local SQLite backend on both a blocked pilot and an evaluated intermediate run. The command uses `MLFLOW_TRACKING_URI=sqlite:////absolute/path/to/data/forecast_intermediate/mlflow.db` and `--mlflow`. The environment snapshot is `requirements-v5-lock.txt`; it records this Mac's installed packages and is not a cross-platform lock. Docker Desktop 29.10.2 built the dashboard image successfully. A temporary localhost-only container with the large results mounted read-only returned health status `ok`, forecast status `evaluated` with 1,144 test conversations and GRU AUC 0.669, and a transfer report with all three sources. The verification container was stopped afterward.
+MLflow 3.18.1 was verified with a local SQLite backend on both a blocked pilot and an evaluated intermediate run. The command uses `MLFLOW_TRACKING_URI=sqlite:////absolute/path/to/data/forecast_intermediate/mlflow.db` and `--mlflow`. The environment snapshot is `requirements-macos.lock`; it records this Mac's installed packages and is not a cross-platform lock. Docker Desktop 29.10.2 built the dashboard image successfully. A temporary localhost-only container with the large results mounted read-only returned health status `ok`, forecast status `evaluated` with 1,144 test conversations and GRU AUC 0.669, and a transfer report with all three sources. The verification container was stopped afterward.

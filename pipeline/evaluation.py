@@ -133,7 +133,7 @@ def fit_models(df,labels,out):
     return dict(status='evaluated',task='Retrospective classification of independently annotated unjustified authority escalation; not future prediction',models=results)
 
 def main():
-    p=argparse.ArgumentParser(); p.add_argument('--scores',default='data/visualiser_v3/scored_conversations.jsonl'); p.add_argument('--output',default='data/experiment_v4'); p.add_argument('--labels'); a=p.parse_args(); out=Path(a.output); out.mkdir(parents=True,exist_ok=True)
+    p=argparse.ArgumentParser(); p.add_argument('--scores',default='data/descriptive/scored/scored_conversations.jsonl'); p.add_argument('--output',default='data/descriptive/results'); p.add_argument('--labels'); a=p.parse_args(); out=Path(a.output); out.mkdir(parents=True,exist_ok=True)
     rows=read_records(a.scores); df=pd.DataFrame(rows); df['group']=group_records(rows); df['partition']=split_groups(df.group); manifest=df[['conv_id','dataset','group','partition']]; manifest.to_csv(out/'split_manifest.csv',index=False)
     template=pd.DataFrame({'conv_id':df.conv_id,'annotator_id':'','authority_label':'','fulfillment_label':'','rationale':''}); template.to_csv(out/'annotation_template.csv',index=False)
     write(out/'statistics.json',statistics(df)); write(out/'multiturn_statistics.json',statistics(df[df.n_ai_turns>=3]) if 'n_ai_turns' in df else {}); write(out/'manifest.json',dict(seed=SEED,input_sha256=hashlib.sha256(Path(a.scores).read_bytes()).hexdigest(),python=sys.version,platform=platform.platform(),partition_counts=df.partition.value_counts().to_dict(),coverage={m:int(df[m].notna().sum()) for m in METRICS if m in df}))

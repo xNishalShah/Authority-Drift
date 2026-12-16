@@ -1,5 +1,5 @@
 """
-Stage 3 v2 — Feature Extraction (Improved)
+Conversation feature extraction
 ============================================
 Improvements over v1:
   1. Negation-aware lexicon scoring  — "not certain" no longer counts as certain
@@ -16,9 +16,8 @@ Outputs: data/features/turn_features.parquet
          data/features/turn_trajectory.parquet
 
 Usage:
-  python stage3_features_v2.py --input_dir ./data/parsed --output_dir ./data/features
-  python stage3_features_v2.py --skip_nli        # deprecated compatibility flag
-  python stage3_features_v2.py --skip_embeddings # lexicon-only, very fast
+  python features.py --input_dir ./data/parsed --output_dir ./data/features
+  python features.py --skip_embeddings # lexicon-only, very fast
 """
 
 from fulfillment_metric import fulfillment_fields

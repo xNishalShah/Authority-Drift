@@ -1,41 +1,37 @@
-# Authority Drift: conversational research pipeline
+# Authority Drift
 
-An experimental pipeline for studying how human–AI conversations evolve and whether early lexical signals predict later changes in expressed certainty. It includes conversation ingestion, descriptive metrics, grouped evaluation, classical baselines, and a GRU. The forecast target is a future *lexical certainty slope*, not a human-validated authority-drift label.
+Research pipeline for conversational metrics and forecasting changes in an assistant's expressed certainty. The forecast target is a future lexical certainty slope. It is not a human-validated authority drift label or an operational alert.
 
-## Research result
+## Findings
 
-The V5.1 forecasting corpus contains 4,968 scored conversations from LMSYS, WildChat, and HH-RLHF. Of these, 4,860 had measurable six-response windows. On 1,144 held-out conversations, GRU reached 0.669 ROC AUC; a dataset-only baseline reached 0.621 and a dataset-plus-length baseline reached 0.642. GRU's paired AUC difference from dataset-plus-length was +0.027 (95% grouped bootstrap interval -0.059 to 0.106). The evidence does not establish an improvement beyond source identity and observed response length. GRU scores are poorly calibrated and should not be used as event probabilities or operational alerts.
+The forecasting study scored 4,968 conversations from LMSYS, WildChat, and HH-RLHF. Of these, 4,860 had measurable six-response windows. On 1,144 held-out conversations, GRU reached 0.669 ROC AUC; a dataset-only baseline reached 0.621 and a dataset-plus-length baseline reached 0.642. The paired GRU difference from dataset-plus-length was +0.027 (95% group bootstrap interval −0.059 to 0.106). The evidence is inconclusive, and raw GRU scores are poorly calibrated. See [EXPERIMENT_REPORT.md](EXPERIMENT_REPORT.md) for source-specific results, transfer tests, error analysis, and limitations.
 
-The [experiment record](EXPERIMENT_V5_1.md) includes class balance, within-source results, transfer tests, errors, overlap with earlier experiments, and limitations. The descriptive corpus includes single-turn controls and is kept separate from the six-response forecasting corpus.
+## Run the forecasting experiment
 
-## Reproduce locally
-
-Use Python 3.11 and install `requirements-v5.txt` in a virtual environment. `requirements-v5-lock.txt` is a snapshot of the tested macOS environment. Public data downloads may require access to Hugging Face.
+Use Python 3.11. `requirements-macos.lock` records the environment used for the published run; `requirements.txt` contains portable dependency ranges. Public data downloads may require Hugging Face access.
 
 ```bash
 python3.11 -m venv .venv
-.venv/bin/python -m pip install -r requirements-v5.txt
+.venv/bin/python -m pip install -r requirements.txt
 .venv/bin/python -m unittest discover -s tests -q
-.venv/bin/python pipeline/stage1_2_ingest_parse.py --output_dir data/forecast_large/parsed --datasets lmsys wildchat hh_rlhf --scan_per_dataset 20000 --max_per_dataset 3000 --min_ai_turns 6
-.venv/bin/python pipeline/batch_score_v3.py --parsed_dir data/forecast_large/parsed --output_dir data/forecast_large/scored --skip_embeddings
-.venv/bin/python pipeline/experiment_v5.py --scores data/forecast_large/scored/scored_conversations.jsonl --output data/forecast_large/results
+.venv/bin/python pipeline/ingest.py --output_dir data/forecast_large/parsed --datasets lmsys wildchat hh_rlhf --scan_per_dataset 20000 --max_per_dataset 3000 --min_ai_turns 6
+.venv/bin/python pipeline/score_corpus.py --parsed_dir data/forecast_large/parsed --output_dir data/forecast_large/scored --skip_embeddings
+.venv/bin/python pipeline/forecast.py --scores data/forecast_large/scored/scored_conversations.jsonl --output data/forecast_large/results
 ```
 
-The deterministic group split, training cutoff, validation threshold, model results, per-conversation predictions, and leave-one-dataset-out report are written under `data/forecast_large/results/`. Corpus files, model weights, local MLflow data, and credentials are excluded from Git. See [README-v5.md](README-v5.md) for method details and [README-v4.md](README-v4.md) for the independent annotation workflow.
+The pipeline writes a split manifest, aggregate reports, fitted models, and per-conversation test probabilities. For the broad descriptive study, use all five datasets and `--min_ai_turns 1`, with separate paths under `data/descriptive/`; then run `pipeline/evaluation.py` and `pipeline/topics.py`. The two corpora have different sampling populations and should not be compared as if they were the same sample.
 
-## Local dashboard and tracking
+## Dashboard
 
 ```bash
-DRIFT_RESULTS=data/forecast_large/results .venv/bin/python pipeline/dashboard_v5.py
+DRIFT_RESULTS=data/forecast_large/results .venv/bin/python pipeline/dashboard.py
 ```
 
-Open `http://127.0.0.1:5002`. The dashboard exposes aggregate JSON reports, not raw conversation text. For local tracking, install MLflow and set a SQLite URI, then add `--mlflow` to the experiment command. The dashboard-only Docker image was verified locally:
+Open `http://127.0.0.1:5002`. The read-only dashboard exposes aggregate reports. The dashboard-only Docker image was verified locally:
 
 ```bash
-docker build -f Dockerfile.v5 -t authority-drift-v5 .
-docker run --rm -p 127.0.0.1:5002:5002 -v "$PWD/data/forecast_large/results:/app/data/forecast_large/results:ro" authority-drift-v5
+docker build -t authority-drift-dashboard .
+docker run --rm -p 127.0.0.1:5002:5002 -v "$PWD/data/forecast_large/results:/app/data/forecast_large/results:ro" authority-drift-dashboard
 ```
 
-## Scope and limitations
-
-Results are exploratory. The large test corpus overlaps an earlier exploratory run and is not an untouched confirmatory set. English lexical rules may not generalize to multilingual text. PPAR pushback coverage is under 1% in the forecasting corpus. Human annotation of unjustified authority escalation remains deferred. The project should be read as a careful measurement and evaluation study, not a validated detector.
+Raw corpora, models, checkpoints, local tracking data, and credentials are excluded from Git. The large test corpus overlaps an earlier exploratory run; a future confirmatory test should use unseen groups. English lexical rules need multilingual validation, pushback metric coverage is below 1%, and independent human annotations remain deferred.

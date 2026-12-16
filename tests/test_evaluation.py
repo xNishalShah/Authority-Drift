@@ -1,7 +1,7 @@
 import sys,unittest,tempfile
 from pathlib import Path
 sys.path.insert(0,str(Path(__file__).resolve().parents[1]/'pipeline'))
-from experiment_v4 import *
+from evaluation import *
 class Tests(unittest.TestCase):
     def test_groups(self):
         rows=[dict(conv_id=str(i),dataset='x',group_id='pair' if i<2 else str(i),human_turns=[dict(turn_index=0,text='same' if i in (1,2) else str(i))]) for i in range(20)]

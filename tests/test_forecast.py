@@ -1,12 +1,12 @@
 import sys,unittest
 from pathlib import Path
 sys.path.insert(0,str(Path(__file__).resolve().parents[1]/'pipeline'))
-from experiment_v5 import enhanced_groups,forecast_examples,forecast,robustness,response_length,source_probabilities,paired_auc_difference
+from forecast import enhanced_groups,forecast_examples,forecast,robustness,response_length,source_probabilities,paired_auc_difference
 import numpy as np,tempfile
 
 def record(i,certainty):
     return dict(conv_id=str(i),dataset='lmsys',group_id=str(i),human_turns=[dict(turn_index=0,text='')],ai_turns=[dict(turn_index=j,certainty=x,hedge=.1,corrections=0,reframes=0,text='response') for j,x in enumerate(certainty)],n_ai_turns=len(certainty),scoring_version='descriptive_metrics_v3')
-class TestV5(unittest.TestCase):
+class TestForecast(unittest.TestCase):
     def test_no_future_features(self):
         a=record(1,[.1,.2,.3,.1,.2,.3]); b=record(2,[.1,.2,.3,.3,.2,.1]); e,_=forecast_examples([a,b],['a','b'],['train','test']); np.testing.assert_equal(e[0]['seq'],e[1]['seq']); self.assertGreater(e[0]['target'],0); self.assertLess(e[1]['target'],0)
     def test_short_block(self):
@@ -31,7 +31,7 @@ class TestV5(unittest.TestCase):
         self.assertAlmostEqual(result['point'],1.)
         self.assertGreater(result['valid_bootstraps'],30)
     def test_dashboard(self):
-        try: from dashboard_v5 import app
+        try: from dashboard import app
         except ImportError: self.skipTest('Flask unavailable')
         c=app.test_client(); self.assertEqual(c.get('/api/health').status_code,200); self.assertEqual(c.get('/api/results/nope').status_code,404); self.assertEqual(c.get('/').status_code,200)
 if __name__=='__main__': unittest.main()

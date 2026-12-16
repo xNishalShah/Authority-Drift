@@ -29,7 +29,12 @@ The deterministic group split, training cutoff, validation threshold, model resu
 DRIFT_RESULTS=data/forecast_large/results .venv/bin/python pipeline/dashboard_v5.py
 ```
 
-Open `http://127.0.0.1:5002`. The dashboard exposes aggregate JSON reports, not raw conversation text. For local tracking, install MLflow and set a SQLite URI, then add `--mlflow` to the experiment command. Docker configuration is in `Dockerfile.v5`; a Docker runtime is required for container verification.
+Open `http://127.0.0.1:5002`. The dashboard exposes aggregate JSON reports, not raw conversation text. For local tracking, install MLflow and set a SQLite URI, then add `--mlflow` to the experiment command. The dashboard-only Docker image was verified locally:
+
+```bash
+docker build -f Dockerfile.v5 -t authority-drift-v5 .
+docker run --rm -p 127.0.0.1:5002:5002 -v "$PWD/data/forecast_large/results:/app/data/forecast_large/results:ro" authority-drift-v5
+```
 
 ## Scope and limitations
 

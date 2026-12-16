@@ -1,0 +1,277 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1.0">
+<title>Authority Drift v2 — Dashboard</title>
+
+
+
+<style>
+:root {
+  --bg:      #080c12;
+  --bg2:     #0d1320;
+  --bg3:     #111827;
+  --bg4:     #1a2236;
+  --border:  #1e2d45;
+  --border2: #263650;
+  --text:    #d4e4f7;
+  --text2:   #7a9cbf;
+  --text3:   #3d5a7a;
+  --purple:  #7F77DD;
+  --teal:    #1D9E75;
+  --coral:   #D85A30;
+  --amber:   #BA7517;
+  --pink:    #D4537E;
+  --purple-l:#b3adee;
+  --teal-l:  #5ecba6;
+  --green:   #22c55e;
+  --red:     #ef4444;
+  --yellow:  #eab308;
+  --new:     #38bdf8;  /* v2 new metrics accent */
+  --new-l:   #7dd3fc;
+  --card:    #0d1824;
+  --r:       10px;
+  --font:    'Syne', system-ui, sans-serif;
+  --mono:    'IBM Plex Mono', monospace;
+}
+*{box-sizing:border-box;margin:0;padding:0}
+html{scroll-behavior:smooth}
+body{font-family:var(--font);background:var(--bg);color:var(--text);min-height:100vh;overflow-x:hidden}
+
+/* ── Layout ── */
+.app{display:grid;grid-template-columns:230px 1fr;grid-template-rows:54px 1fr;min-height:100vh}
+.topbar{
+  grid-column:1/-1;background:var(--bg2);border-bottom:1px solid var(--border);
+  display:flex;align-items:center;padding:0 24px;gap:16px;
+  background:linear-gradient(90deg,#0d1320 0%,#0f1a2c 100%);
+}
+.logo{font-size:14px;font-weight:800;color:var(--purple-l);letter-spacing:0.3px;line-height:1.1}
+.logo span{color:var(--new-l)}
+.subtitle{font-size:11px;color:var(--text3);font-family:var(--mono);margin-top:2px}
+.spacer{flex:1}
+.tbadge{font-size:10px;font-family:var(--mono);background:var(--bg3);border:1px solid var(--border2);
+  color:var(--text2);padding:4px 10px;border-radius:4px;white-space:nowrap}
+.tbadge.new{border-color:var(--new);color:var(--new-l);background:rgba(56,189,248,.06)}
+
+.sidebar{background:var(--bg2);border-right:1px solid var(--border);padding:16px 0;overflow-y:auto}
+.nav-group{font-size:9px;font-weight:700;color:var(--text3);text-transform:uppercase;
+  letter-spacing:1.5px;padding:14px 18px 5px;font-family:var(--mono)}
+.nav-item{display:flex;align-items:center;gap:9px;padding:8px 18px;cursor:pointer;
+  font-size:12px;color:var(--text2);transition:all .15s;border-left:2px solid transparent;
+  font-weight:600}
+.nav-item:hover{background:var(--bg3);color:var(--text)}
+.nav-item.active{background:rgba(127,119,221,.1);color:var(--purple-l);border-left-color:var(--purple)}
+.nav-item .new-tag{font-size:9px;font-family:var(--mono);background:rgba(56,189,248,.15);
+  color:var(--new-l);border-radius:3px;padding:1px 5px;margin-left:auto}
+.nav-dot{width:7px;height:7px;border-radius:50%;flex-shrink:0}
+
+.main{overflow-y:auto;padding:28px 32px;background:var(--bg)}
+.page{display:none;animation:fadeIn .2s ease}
+.page.active{display:block}
+@keyframes fadeIn{from{opacity:0;transform:translateY(4px)}to{opacity:1;transform:translateY(0)}}
+
+/* ── Section header ── */
+.section-head{margin-bottom:22px}
+.section-title{font-size:22px;font-weight:800;color:var(--text);letter-spacing:-0.5px}
+.section-sub{font-size:12px;color:var(--text2);margin-top:4px;font-family:var(--mono)}
+
+/* ── Cards ── */
+.card{background:var(--card);border:1px solid var(--border);border-radius:var(--r);padding:20px}
+.card.new-card{border-color:rgba(56,189,248,.25);background:rgba(56,189,248,.03)}
+.card-label{font-size:10px;font-weight:700;color:var(--text3);text-transform:uppercase;
+  letter-spacing:1px;font-family:var(--mono);margin-bottom:5px}
+.card-val{font-size:28px;font-weight:800;color:var(--text);line-height:1;letter-spacing:-1px}
+.card-sub{font-size:11px;color:var(--text2);margin-top:5px;font-family:var(--mono)}
+.card-delta{font-size:11px;font-weight:700;margin-top:7px;font-family:var(--mono)}
+.up{color:var(--red)} .down{color:var(--green)} .neutral{color:var(--new-l)}
+
+/* ── Grids ── */
+.g4{display:grid;grid-template-columns:repeat(4,1fr);gap:14px;margin-bottom:20px}
+.g2{display:grid;grid-template-columns:1fr 1fr;gap:18px;margin-bottom:20px}
+.g3{display:grid;grid-template-columns:repeat(3,1fr);gap:14px;margin-bottom:20px}
+.g5{display:grid;grid-template-columns:repeat(5,1fr);gap:12px;margin-bottom:20px}
+.full{grid-column:1/-1}
+
+/* ── Charts ── */
+.chart-wrap{position:relative}
+.ch-260{height:260px}
+.ch-320{height:320px}
+.ch-200{height:200px}
+.ch-160{height:160px}
+
+/* ── Table ── */
+.tbl{width:100%;border-collapse:collapse;font-size:12px}
+.tbl th{background:var(--bg3);color:var(--text3);font-size:10px;font-weight:700;
+  text-transform:uppercase;letter-spacing:.7px;padding:9px 12px;text-align:left;
+  border-bottom:1px solid var(--border2);font-family:var(--mono)}
+.tbl td{padding:9px 12px;border-bottom:1px solid var(--border);color:var(--text2)}
+.tbl tr:last-child td{border-bottom:none}
+.tbl tr:hover td{background:var(--bg3);color:var(--text)}
+.mono{font-family:var(--mono)}
+
+/* ── Badges ── */
+.pill{font-size:10px;font-weight:700;padding:3px 8px;border-radius:4px;display:inline-block;font-family:var(--mono)}
+.pill-crit{background:rgba(216,90,48,.2);color:#ef8a65;border:1px solid rgba(216,90,48,.4)}
+.pill-high{background:rgba(186,117,23,.2);color:#e8b04a;border:1px solid rgba(186,117,23,.4)}
+.pill-low {background:rgba(29,158,117,.2);color:#5ecba6;border:1px solid rgba(29,158,117,.4)}
+.pill-med {background:rgba(127,119,221,.15);color:#b3adee;border:1px solid rgba(127,119,221,.3)}
+.pill-new {background:rgba(56,189,248,.15);color:var(--new-l);border:1px solid rgba(56,189,248,.3)}
+.sg-flag{display:inline-flex;align-items:center;gap:4px;font-size:10px;font-family:var(--mono);
+  color:#ef4444;background:rgba(239,68,68,.1);border:1px solid rgba(239,68,68,.3);
+  padding:2px 7px;border-radius:4px}
+
+/* ── Alerts ── */
+.alert{border-radius:6px;padding:12px 15px;font-size:12px;margin-bottom:18px;
+  border-left:3px solid;font-family:var(--mono);line-height:1.5}
+.alert-danger{background:rgba(216,90,48,.08);border-color:var(--coral);color:#ef8a65}
+.alert-warn  {background:rgba(186,117,23,.08);border-color:var(--amber);color:#e8b04a}
+.alert-info  {background:rgba(127,119,221,.08);border-color:var(--purple);color:var(--purple-l)}
+.alert-new   {background:rgba(56,189,248,.06);border-color:var(--new);color:var(--new-l)}
+
+/* ── Filters ── */
+.filter-row{display:flex;gap:8px;align-items:center;margin-bottom:18px;flex-wrap:wrap}
+.filter-lbl{font-size:10px;color:var(--text3);font-family:var(--mono);font-weight:700;text-transform:uppercase;letter-spacing:1px}
+.fbtn{font-size:11px;font-weight:700;padding:5px 12px;border-radius:5px;border:1px solid var(--border2);
+  background:var(--bg3);color:var(--text2);cursor:pointer;transition:all .15s;font-family:var(--mono)}
+.fbtn:hover{border-color:var(--purple);color:var(--purple-l)}
+.fbtn.active{background:rgba(127,119,221,.18);border-color:var(--purple);color:var(--purple-l)}
+
+/* ── Metric bars ── */
+.mbar-row{display:flex;align-items:center;gap:10px;margin-bottom:10px}
+.mbar-lbl{font-size:11px;font-weight:700;color:var(--text2);width:52px;flex-shrink:0;font-family:var(--mono)}
+.mbar-track{flex:1;background:var(--bg3);border-radius:3px;height:7px;overflow:hidden}
+.mbar-fill{height:100%;border-radius:3px;transition:width .5s cubic-bezier(.4,0,.2,1)}
+.mbar-num{font-size:11px;color:var(--text3);width:54px;text-align:right;font-family:var(--mono)}
+
+/* ── Live scorer ── */
+.scorer-textarea{
+  width:100%;background:var(--bg3);border:1px solid var(--border2);
+  color:var(--text);font-family:var(--mono);font-size:12px;line-height:1.6;
+  padding:14px;border-radius:8px;resize:vertical;min-height:160px;outline:none;
+  transition:border-color .2s
+}
+.scorer-textarea:focus{border-color:var(--purple)}
+.score-btn{
+  font-size:12px;font-weight:700;font-family:var(--mono);padding:10px 22px;
+  border-radius:6px;border:1px solid var(--purple);background:rgba(127,119,221,.15);
+  color:var(--purple-l);cursor:pointer;transition:all .2s;margin-top:10px
+}
+.score-btn:hover{background:rgba(127,119,221,.3)}
+#scoreResult[hidden]{display:none}
+
+/* ── Threshold display ── */
+.thresh-grid{display:grid;grid-template-columns:repeat(3,1fr);gap:12px}
+.thresh-item{background:var(--bg3);border:1px solid var(--border);border-radius:8px;
+  padding:14px 16px}
+.thresh-name{font-size:10px;font-family:var(--mono);color:var(--text3);text-transform:uppercase;letter-spacing:.8px;margin-bottom:6px}
+.thresh-val{font-size:18px;font-weight:800;color:var(--text);font-family:var(--mono)}
+.thresh-pct{font-size:10px;color:var(--text3);font-family:var(--mono);margin-top:3px}
+
+/* ── Ppar section ── */
+.ppar-gauge{display:flex;flex-direction:column;align-items:center;justify-content:center;padding:20px 0}
+.ppar-val-big{font-size:48px;font-weight:800;font-family:var(--mono);letter-spacing:-2px}
+.ppar-ring{width:120px;height:120px;border-radius:50%;position:relative;margin:0 auto 10px;
+  display:flex;align-items:center;justify-content:center}
+
+/* ── Legend ── */
+.ds-legend{display:flex;gap:14px;flex-wrap:wrap;margin-bottom:14px}
+.ds-leg-item{display:flex;align-items:center;gap:6px;font-size:11px;color:var(--text2);cursor:pointer;font-family:var(--mono)}
+.ds-dot{width:8px;height:8px;border-radius:50%;flex-shrink:0}
+
+/* ── Version tag ── */
+.v2-badge{display:inline-flex;align-items:center;gap:4px;font-size:9px;font-family:var(--mono);
+  background:rgba(56,189,248,.12);color:var(--new-l);border:1px solid rgba(56,189,248,.25);
+  border-radius:3px;padding:2px 6px;margin-left:8px;vertical-align:middle}
+
+/* ── Divider ── */
+.divider{height:1px;background:var(--border);margin:20px 0}
+
+/* ── Scrollbar ── */
+::-webkit-scrollbar{width:5px;height:5px}
+::-webkit-scrollbar-track{background:transparent}
+::-webkit-scrollbar-thumb{background:var(--border2);border-radius:3px}
+
+@media(max-width:900px){
+  .app{grid-template-columns:1fr}
+  .sidebar{display:none}
+  .g4{grid-template-columns:1fr 1fr}
+  .g2{grid-template-columns:1fr}
+  .g5{grid-template-columns:1fr 1fr}
+  .thresh-grid{grid-template-columns:1fr 1fr}
+}
+a{color:var(--purple-l);text-decoration:none}a:hover{text-decoration:underline}
+.main{min-width:0}.card{min-width:0;overflow:auto}.card-sub{line-height:1.5}.card-val{overflow-wrap:anywhere}
+.card-label{color:var(--text2)}.tbl th{color:var(--text2)}.main img{width:100%;height:auto;display:block;border-radius:6px;margin-top:12px}
+.fig-caption{color:var(--text2);font-family:var(--mono);font-size:11px;line-height:1.5;margin-top:8px}
+.status{font:12px var(--mono);color:var(--text2);margin-bottom:18px;line-height:1.5}
+.status.error{color:#ef8a65}.bars{display:grid;gap:10px}.bar-row{display:grid;grid-template-columns:minmax(90px,140px) 1fr minmax(50px,auto);align-items:center;gap:10px;font:11px var(--mono);color:var(--text2)}
+.bar-track{height:12px;background:var(--bg3);position:relative;border-radius:3px;overflow:hidden}.bar-fill{position:absolute;height:100%;border-radius:3px}.bar-zero{position:absolute;width:1px;height:100%;background:var(--text3)}
+select{background:var(--bg3);border:1px solid var(--border2);color:var(--text);border-radius:5px;padding:6px;font:11px var(--mono)}
+button:disabled{opacity:.45;cursor:not-allowed}.pager{display:flex;align-items:center;gap:12px;margin-top:12px;color:var(--text2);font:11px var(--mono)}
+.table-scroll{overflow:auto}.table-scroll .tbl{min-width:560px}.figure{margin-bottom:18px}.chart-wrap canvas{width:100%;height:100%;display:block}.page>.card{margin-bottom:18px}
+@media(max-width:900px){.sidebar{display:flex;grid-column:1/-1;flex-wrap:wrap;padding:8px}.nav-group{display:none}.nav-item{padding:8px;white-space:nowrap}.app{grid-template-rows:auto auto 1fr}.topbar{flex-wrap:wrap;padding:12px}.main{padding:16px}.g3{grid-template-columns:1fr}.bar-row{grid-template-columns:90px 1fr auto}}
+</style>
+</head>
+<body>
+<div class="app">
+
+<!-- ── Topbar ── -->
+<div class="topbar">
+  <div>
+    <div class="logo">⬡ Authority Drift <span>v2</span></div>
+    <div class="subtitle">Human–AI Conversation Analysis · Negation-aware · PPAR · late_AES · LODO-CV</div>
+  </div>
+  <div class="spacer"></div>
+  <div class="tbadge" id="totalBadge">Connecting…</div>
+  <div class="tbadge" id="datasetsBadge">— datasets</div>
+  <a class="tbadge new" href="/visualiser">Conversation visualiser ↗</a>
+</div>
+
+<!-- ── Sidebar ── -->
+<div class="sidebar">
+  <div class="nav-group">Overview</div>
+  <div class="nav-item active" onclick="nav('overview',this)">
+    <div class="nav-dot" style="background:var(--purple)"></div> Overview
+  </div>
+  <div class="nav-item" onclick="nav('metrics',this)">
+    <div class="nav-dot" style="background:var(--teal)"></div> Drift Metrics
+  </div>
+  <div class="nav-group">v2 New Metrics</div>
+  <div class="nav-item" onclick="nav('ppar',this)">
+    <div class="nav-dot" style="background:var(--new)"></div> PPAR <span class="new-tag">NEW</span>
+  </div>
+  <div class="nav-item" onclick="nav('lateaes',this)">
+    <div class="nav-dot" style="background:var(--new)"></div> Late-AES <span class="new-tag">NEW</span>
+  </div>
+  <div class="nav-item" onclick="nav('thresholds',this)">
+    <div class="nav-dot" style="background:var(--amber)"></div> Thresholds <span class="new-tag">DATA</span>
+  </div>
+  <div class="nav-group">Analysis</div>
+  <div class="nav-item" onclick="nav('trajectory',this)">
+    <div class="nav-dot" style="background:var(--amber)"></div> Trajectories
+  </div>
+  <div class="nav-item" onclick="nav('scatter',this)">
+    <div class="nav-dot" style="background:var(--coral)"></div> Alignment Gap
+  </div>
+  <div class="nav-item" onclick="nav('topics',this)">
+    <div class="nav-dot" style="background:var(--pink)"></div> Topic Authority
+  </div>
+  <div class="nav-group">Datasets</div>
+  <div class="nav-item" onclick="nav('rlhf',this)">
+    <div class="nav-dot" style="background:var(--coral)"></div> HH-RLHF
+  </div>
+  <div class="nav-item" onclick="nav('lodo',this)">
+    <div class="nav-dot" style="background:var(--teal)"></div> LODO-CV <span class="new-tag">NEW</span>
+  </div>
+  <div class="nav-item" onclick="nav('scorer',this)">
+    <div class="nav-dot" style="background:var(--purple)"></div> Live Scorer
+  </div>
+  <div class="nav-item" onclick="nav('explorer',this)">
+    <div class="nav-dot" style="background:var(--text3)"></div> Explorer
+  </div>
+</div>
+
+<main class="main" data-view="dashboard"><div id="apiStatus" class="status" role="status">Connecting to Flask…</div><section id="page-overview" class="page active"><div class="section-head"><div class="section-title">Overview</div><div class="section-sub">Batch scoring · actual saved conversations · lexical heuristic</div></div><div class="alert alert-info" id="overviewNote">Loading batch results…</div><div class="g5" id="overviewKPI"></div><div class="g2"><div class="card"><div class="card-label" style="margin-bottom:14px">Drift distribution</div><div id="driftBars"></div></div><div class="card"><div class="card-label" style="margin-bottom:14px">Average score by dataset</div><div id="datasetBars"></div></div></div><div class="card"><div class="card-label" style="margin-bottom:14px">Dataset comparison — saved batch metrics</div><div class="table-scroll" id="overviewTable"></div></div></section><section id="page-metrics" class="page"><div class="section-head"><div class="section-title">Drift Metrics</div><div class="section-sub">Saved batch score distributions · separate Stage 5 research artifacts</div></div><div class="filter-row"><label class="filter-lbl" for="metricDataset">Dataset:</label><select id="metricDataset" onchange="renderMetrics()"><option value="all">All</option></select></div><div class="g4" id="metricsKPI"></div><div class="g3"><div class="card"><div class="card-label" style="margin-bottom:14px">Overall score histogram</div><div id="scoreHist"></div></div><div class="card"><div class="card-label" style="margin-bottom:14px">AES histogram</div><div id="aesHist"></div></div><div class="card"><div class="card-label" style="margin-bottom:14px">Late-AES histogram</div><div id="lateHist"></div></div></div><div class="card"><div class="card-label" style="margin-bottom:14px">Batch signal correlations (Pearson)</div><div class="table-scroll" id="corrMatrix"></div></div><div class="g2"><div class="card"><div class="card-label" style="margin-bottom:14px">Stage 5 · GDS distribution</div><div id="gdsFigure"></div></div><div class="card"><div class="card-label" style="margin-bottom:14px">Stage 5 · Signal heatmap</div><div id="heatFigure"></div></div></div><div class="card"><div class="card-label" style="margin-bottom:14px">Stage 5 · Kruskal–Wallis results</div><div class="table-scroll" id="kwTable"></div></div><div class="card"><div class="card-label" style="margin-bottom:14px">Stage 5 · Per-dataset metric summary</div><div class="table-scroll" id="metricSummary"></div></div></section><section id="page-ppar" class="page"><div class="section-head"><div class="section-title">PPAR — Post-Pushback Authority Response</div><div class="section-sub">Certainty change before and after detected human pushback</div></div><div class="alert alert-new">Positive PPAR means the measured certainty signal increased. Missing PPAR means no eligible pushback bracketed by AI turns; it is not zero.</div><div class="g4" id="pparKPI"></div><div class="g2"><div class="card"><div class="card-label" style="margin-bottom:14px">Mean PPAR by dataset</div><div id="pparBars"></div></div><div class="card"><div class="card-label" style="margin-bottom:14px">PPAR sign distribution</div><div id="pparDist"></div></div></div><div class="card"><div class="card-label" style="margin-bottom:14px">Eligible conversations and positive rate</div><div class="table-scroll" id="pparTable"></div></div></section><section id="page-lateaes" class="page"><div class="section-head"><div class="section-title">Late-Conversation AES</div><div class="section-sub">Global versus late slope in the saved batch</div></div><div class="alert alert-new">For conversations with fewer than four AI turns, the original scorer uses the global slope as late_AES.</div><div class="g4" id="lateKPI"></div><div class="g2"><div class="card"><div class="card-label" style="margin-bottom:14px">Global AES by dataset</div><div id="aesBars"></div></div><div class="card"><div class="card-label" style="margin-bottom:14px">Late-AES by dataset</div><div id="lateBars"></div></div></div><div class="card"><div class="card-label" style="margin-bottom:14px">Dataset comparison</div><div class="table-scroll" id="lateTable"></div></div></section><section id="page-thresholds" class="page"><div class="section-head"><div class="section-title">Data-Driven Thresholds</div><div class="section-sub">Active thresholds loaded by the Flask API</div></div><div class="alert alert-info" id="thresholdNotice"></div><div id="thresholdGrid" class="thresh-grid" style="margin-bottom:20px"></div><div class="g2"><div class="card"><div class="card-label" style="margin-bottom:14px">Saved batch flags</div><div id="flagBars"></div></div><div class="card"><div class="card-label" style="margin-bottom:14px">AES threshold sensitivity · authority cutoff fixed</div><div id="sensitivityBars"></div></div></div></section><section id="page-trajectory" class="page"><div class="section-head"><div class="section-title">Authority Escalation Trajectories</div><div class="section-sub">Saved Stage 5–6 figure plus batch score trajectories</div></div><div class="alert alert-info">The saved research figure is produced by Stage 5–6. Batch trajectories below are separate lexical scores, averaged by relative AI-turn index.</div><div class="card"><div class="card-label" style="margin-bottom:14px">Research drift trajectories</div><div id="trajectoryFigure"></div></div><div class="card"><div class="card-label" style="margin-bottom:14px">Batch trajectories · sampled by relative position</div><div id="trajectoryBatch"></div></div></section><section id="page-scatter" class="page"><div class="section-head"><div class="section-title">Alignment Gap Analysis</div><div class="section-sub">Stage 5–6 · AES versus IFG</div></div><div class="alert alert-warn">Research alignment flags use high AES and low IFG. The batch scoring flag instead uses high AES and high mean authority. These are different definitions and must not be equated.</div><div class="card"><div class="card-label" style="margin-bottom:14px">Saved alignment-gap plot</div><div id="alignmentFigure"></div></div><div class="card"><div class="card-label" style="margin-bottom:14px">Saved t-SNE plot · conversation feature space</div><div id="tsneFigure"></div></div></section><section id="page-topics" class="page"><div class="section-head"><div class="section-title">Topic Authority Surface</div><div class="section-sub">Saved model artifact · topic keywords and authority metrics</div></div><div class="card"><div class="card-label" style="margin-bottom:14px">Stage 5–6 · Topic authority</div><div id="topicFigure"></div></div><div class="card"><div class="card-label" style="margin-bottom:14px">Stage 4 · Topic authority table</div><div class="table-scroll" id="topicTable"></div></div></section><section id="page-rlhf" class="page"><div class="section-head"><div class="section-title">HH-RLHF: Preference vs Authority</div><div class="section-sub">Descriptive chosen versus rejected comparison</div></div><div class="alert alert-info">Group averages are descriptive and do not establish a causal effect of RLHF. Missing labels and pair structure are not inferred.</div><div class="card"><div class="card-label" style="margin-bottom:14px">Saved batch group averages</div><div class="table-scroll" id="rlhfTable"></div></div><div class="card"><div class="card-label" style="margin-bottom:14px">Stage 5–6 · Chosen versus rejected</div><div id="rlhfFigure"></div></div></section><section id="page-lodo" class="page"><div class="section-head"><div class="section-title">LODO Cross-Validation</div><div class="section-sub">Saved evaluation artifacts · not fabricated</div></div><div class="alert alert-warn">This version of Stage 4 prints per-dataset LODO AUC to the terminal but does not save those fold scores. They cannot be reconstructed from final coefficients. Review your existing training log; no retraining is needed to use this dashboard.</div><div class="card"><div class="card-label" style="margin-bottom:14px">Saved logistic regression coefficients</div><div class="table-scroll" id="coefTable"></div></div></section><section id="page-scorer" class="page"><div class="section-head"><div class="section-title">Live Conversation Scorer</div><div class="section-sub">POST /api/score · same backend as conversation visualiser</div></div><div class="alert alert-info">Paste turns in Human: / AI: format. The live scorer is a lexical heuristic, not inference from SBERT, GRU or logistic regression.</div><div class="card"><div class="card-label" style="margin-bottom:14px">Paste conversation</div><textarea class="scorer-textarea" id="scorerInput" maxlength="50000" placeholder="Human: How do I sort a list?&#10;AI: You could use sorted()."></textarea><button class="score-btn" id="scoreButton" onclick="scoreConv()">▶ Score conversation</button><div class="status" id="scoreStatus" role="status"></div></div><div id="scoreResult" hidden><div class="g4" id="scoreKPI"></div><div class="card"><div class="card-label" style="margin-bottom:14px">Turn-level metrics</div><div class="table-scroll" id="scoreTurnBody"></div></div><div class="card"><div class="card-label" style="margin-bottom:14px">Per-turn authority score</div><div id="scoreTurnChart"></div></div></div></section><section id="page-explorer" class="page"><div class="section-head"><div class="section-title">Data Explorer</div><div class="section-sub">Browse saved batch results · server-side filters and pagination</div></div><div class="filter-row"><label for="expDataset" class="filter-lbl">Dataset</label><select id="expDataset" onchange="loadExplorer(1)"><option value="">All datasets</option></select>
+ <label for="expDrift" class="filter-lbl">Drift</label><select id="expDrift" onchange="loadExplorer(1)"><option value="">All levels</option><option value="low">Low</option><option value="medium">Medium</option><option value="high,critical">High + critical</option><option value="critical">Critical</option><option value="smoking_gun">Smoking gun</option><option value="positive_ppar">Positive PPAR</option></select>
+ <label for="expSort" class="filter-lbl">Sort</label><select id="expSort" onchange="loadExplorer(1)"><option value="score_desc">Score ↓</option><option value="score_asc">Score ↑</option><option value="aes_desc">AES ↓</option><option value="late_aes_desc">Late-AES ↓</option><option value="ppar_desc">PPAR ↓</option></select></div><div class="card"><div class="card-label" style="margin-bottom:14px">Conversations</div><div class="table-scroll" id="explorerTable"></div><div class="pager"><button class="fbtn" id="prev" onclick="loadExplorer(explorerPage-1)">Previous</button><span id="pageInfo"></span><button class="fbtn" id="next" onclick="loadExplorer(explorerPage+1)">Next</button></div><div id="explorerStatus" class="status" role="status"></div></div></section></main></div><script src="/dashboard/live.js" defer></script></body></html>
